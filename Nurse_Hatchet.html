@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genny's Medication Tracker - Final Version</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-light: #dbeafe;
+            --primary-dark: #1e40af;
+            --success: #10b981;
+            --success-light: #d1fae5;
+            --warning: #f59e0b;
+            --warning-light: #fef3c7;
+            --danger: #ef4444;
+            --danger-light: #fee2e2;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --text: #111827;
+            --text-light: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .sync-status {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sync-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .header p {
+            opacity: 0.95;
+            font-size: 0.95rem;
+        }
+
+        .alarm-controls {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .alarm-btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .alarm-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .alarm-btn.active {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .date-nav {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .date-nav button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .date-nav button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .current-date {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid var(--border);
+            background: var(--gray-50);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-light);
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .content {
+            padding: 2rem;
+        }
+
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .medication-card {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .medication-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-color: var(--primary-light);
+        }
+
+        .medication-card.completed {
+            background: var(--success-light);
+            border-color: var(--success);
+        }
+
+        .medication-card.next-dose {
+            border: 2px solid var(--warning);
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .next-dose-badge {
+            display: inline-block;
+            background: var(--warning);
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+            margin-left: 0.5rem;
+            animation: pulse-warning 1s infinite;
+        }
+
+        @keyframes pulse-warning {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .med-history-entry {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.6rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .med-history-entry:last-child {
+            border-bottom: none;
+        }
+
+        .med-history-time {
+            flex: 1;
+        }
+
+        .med-delete-btn {
+            padding: 0.3rem 0.6rem;
+            background: var(--danger-light);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            transition: all 0.3s ease;
+        }
+
+        .med-delete-btn:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .med-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+            gap: 1rem;
+        }
+
+        .med-name {
+            flex: 1;
+        }
+
+        .med-name h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .med-generic {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        .med-dosage {
+            display: inline-block;
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-top: 0.5rem;
+        }
+
+        .med-time-badge {
+            display: inline-block;
+            background: var(--warning-light);
+            color: #92400e;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-top: 0.5rem;
+            margin-left: 0.5rem;
+        }
+
+        .med-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .med-note {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            background: var(--gray-50);
+            padding: 0.75rem;
+            border-radius: 6px;
+            border-left: 3px solid var(--warning);
+            margin-top: 0.75rem;
+        }
+
+        .med-history {
+            font-size: 0.85rem;
+            margin-top: 0.75rem;
+            padding: 0.75rem;
+            background: var(--gray-50);
+            border-radius: 6px;
+        }
+
+        .alerts {
+            background: var(--warning-light);
+            border: 1px solid var(--warning);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .alert-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9rem;
+            color: #92400e;
+            margin-bottom: 0.5rem;
+        }
+
+        .med-management-panel {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .med-management-panel h3 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+
+        .med-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            background: white;
+        }
+
+        .med-item:hover {
+            background: var(--gray-50);
+        }
+
+        .med-item-info {
+            flex: 1;
+        }
+
+        .med-item-name {
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 0.25rem;
+        }
+
+        .med-item-details {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        .med-item-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .med-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .med-toggle-group {
+            display: flex;
+            gap: 0.25rem;
+            align-items: center;
+        }
+
+        .med-toggle-btn {
+            padding: 0.4rem 0.6rem;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.3s ease;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .med-toggle-btn.alarm-on {
+            background: var(--warning-light);
+            color: #92400e;
+            border-color: var(--warning);
+        }
+
+        .med-toggle-btn.alert-on {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            border-color: var(--primary);
+        }
+
+        .med-remove-btn {
+            padding: 0.4rem 0.8rem;
+            background: var(--danger-light);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.3s ease;
+        }
+
+        .med-remove-btn:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .alarm-settings {
+            background: var(--primary-light);
+            border: 1px solid var(--primary);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .alarm-settings h3 {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            color: var(--primary-dark);
+        }
+
+        .alarm-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .alarm-modal.active {
+            display: flex;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .alarm-modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .alarm-modal h2 {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            color: var(--danger);
+        }
+
+        .alarm-modal-med-name {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--text);
+            margin: 1rem 0;
+        }
+
+        .alarm-modal-time {
+            font-size: 1.2rem;
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+        }
+
+        .alarm-modal-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .alarm-modal button {
+            padding: 1rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-took {
+            background: var(--success);
+            color: white;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .btn-took:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .btn-snooze {
+            background: var(--warning);
+            color: white;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .btn-snooze:hover {
+            background: #d97706;
+            transform: translateY(-2px);
+        }
+
+        .snooze-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+
+        .snooze-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .snooze-btn:hover {
+            background: var(--gray-100);
+        }
+
+        .snooze-btn.selected {
+            background: var(--warning);
+            color: white;
+            border-color: var(--warning);
+        }
+
+        .footer-info {
+            background: var(--gray-50);
+            border-top: 1px solid var(--border);
+            padding: 1.5rem 2rem;
+            font-size: 0.85rem;
+            color: var(--text-light);
+            text-align: center;
+        }
+
+        .setup-wizard {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .setup-wizard.hidden {
+            display: none;
+        }
+
+        .setup-wizard-content {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .setup-wizard h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .setup-wizard p {
+            color: var(--text-light);
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+
+        .med-selection-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .med-selection-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .med-selection-item:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .med-selection-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            margin-right: 0.75rem;
+        }
+
+        .med-selection-info {
+            flex: 1;
+        }
+
+        .med-selection-name {
+            font-weight: 500;
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+
+        .med-selection-brand {
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+
+        .selection-counter {
+            text-align: center;
+            padding: 0.75rem;
+            background: var(--primary-light);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-weight: 500;
+            color: var(--primary-dark);
+        }
+
+        .setup-buttons {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: space-between;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .setup-btn {
+            padding: 0.75rem 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .setup-btn-select-all {
+            background: var(--warning-light);
+            color: #92400e;
+            border: 1px solid var(--warning);
+        }
+
+        .setup-btn-select-all:hover {
+            background: var(--warning);
+            color: white;
+        }
+
+        .setup-btn-start {
+            background: var(--success);
+            color: white;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .setup-btn-start:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 1.5rem 1rem;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .sync-status {
+                position: static;
+                margin-top: 1rem;
+                width: fit-content;
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+            .content {
+                padding: 1rem;
+            }
+
+            .alarm-modal-content {
+                padding: 1.5rem;
+            }
+
+            .alarm-modal h2 {
+                font-size: 1.4rem;
+            }
+
+            .alarm-modal-med-name {
+                font-size: 1.5rem;
+            }
+
+            .alarm-modal-buttons {
+                flex-direction: column;
+            }
+
+            .btn-took, .btn-snooze {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="sync-status">
+                <span class="sync-dot"></span>
+                <span id="syncText">Synced</span>
+            </div>
+            <h1>💊 Genny's Medication Tracker</h1>
+            <p>Real-Time Google Sheets Sync + Built-In Alarms</p>
+            
+            <div class="alarm-controls">
+                <button class="alarm-btn active" id="soundToggle" title="Toggle alarm sound" onclick="toggleSound()">
+                    🔊 Sound: ON
+                </button>
+                <button class="alarm-btn active" id="notificationToggle" title="Toggle browser notifications" onclick="toggleNotifications()">
+                    🔔 Alerts: ON
+                </button>
+                <button class="alarm-btn active" id="alarmToggle" title="Enable/disable alarms" onclick="toggleAlarms()">
+                    ⏰ Alarms: ON
+                </button>
+                <button class="alarm-btn" style="background: rgba(59, 130, 246, 0.3); border-color: rgba(59, 130, 246, 0.5);" title="Customize which medications to track" onclick="showCustomizeModal()">
+                    ⚙️ Customize Meds
+                </button>
+                <button class="alarm-btn" style="background: rgba(34, 197, 94, 0.3); border-color: rgba(34, 197, 94, 0.5);" title="Print daily medication tracker" onclick="printDailyTracker()">
+                    🖨️ Print Today
+                </button>
+            </div>
+
+            <div class="date-nav">
+                <button onclick="previousDay()">← Previous</button>
+                <span class="current-date" id="currentDate"></span>
+                <button onclick="nextDay()">Next →</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('daily')">📅 Daily View</button>
+            <button class="tab" onclick="switchTab('settings')">⚙️ Manage Meds</button>
+            <button class="tab" onclick="switchTab('weekly')">📊 Weekly View</button>
+        </div>
+
+        <div class="content">
+            <!-- Daily View -->
+            <div id="daily" class="view active">
+                <div id="alerts" class="alerts" style="display:none;"></div>
+                <div id="medicationList"></div>
+            </div>
+
+            <!-- Settings -->
+            <div id="settings" class="view">
+                <div class="med-management-panel">
+                    <h3>⚙️ Manage Medications</h3>
+                    <p style="font-size: 0.9rem; color: var(--text-light); margin-bottom: 1rem;">
+                        Select which medications to track, set alarms/alerts per medication, or remove medications from the list.
+                    </p>
+                    <div id="medManagementList"></div>
+                    <div style="margin-top: 1rem; padding: 1rem; background: var(--gray-50); border-radius: 8px; font-size: 0.85rem; color: var(--text-light);">
+                        💡 <strong>Tip:</strong> Unchecking a medication removes it from your daily view. Use Alarm/Alert buttons to customize notifications per drug.
+                    </div>
+                </div>
+
+                <div style="background: var(--gray-50); border-radius: 12px; padding: 1rem; margin-top: 1rem;">
+                    <h3 style="margin-bottom: 0.75rem;">ℹ️ How Alarms Work</h3>
+                    <ul style="list-style: none; font-size: 0.9rem; line-height: 1.8;">
+                        <li>✓ Alarms trigger 5 minutes before scheduled medication time</li>
+                        <li>✓ Sound plays (if enabled)</li>
+                        <li>✓ Browser notification appears</li>
+                        <li>✓ Can snooze for 5, 10, or 15 minutes</li>
+                        <li>✓ Marking as "Taken" logs the time AND syncs to Google Sheets</li>
+                        <li>✓ Works on desktop & mobile browsers</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Weekly View -->
+            <div id="weekly" class="view">
+                <div id="weeklyGrid"></div>
+            </div>
+        </div>
+
+        <div class="footer-info">
+            ✅ <strong>Google Sheets Sync Active</strong> - All medication logs automatically sync to your shared spreadsheet in real-time
+        </div>
+    </div>
+
+    <!-- Setup Wizard Modal -->
+    <div class="setup-wizard" id="setupWizard">
+        <div class="setup-wizard-content">
+            <h2>💊 Customize Your Medications</h2>
+            <p>Select which medications you want to track. You can change this anytime in the Settings tab.</p>
+            
+            <div class="selection-counter">
+                <span id="selectionCount">15</span> medications selected
+            </div>
+            
+            <div class="med-selection-list" id="medSelectionList"></div>
+            
+            <div class="setup-buttons">
+                <button class="setup-btn setup-btn-select-all" onclick="selectAllMedications()">Select All</button>
+                <button class="setup-btn setup-btn-start" onclick="startTracker()">Start Tracking →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customize Modal (Quick Access) -->
+    <div class="setup-wizard" id="customizeModal">
+        <div class="setup-wizard-content">
+            <h2>⚙️ Customize Medications</h2>
+            <p>Check/uncheck medications to show or hide them from your daily tracker.</p>
+            
+            <div class="selection-counter">
+                <span id="customizeCount">15</span> medications selected
+            </div>
+            
+            <div class="med-selection-list" id="customizeList"></div>
+            
+            <div class="setup-buttons">
+                <button class="setup-btn setup-btn-select-all" onclick="selectAllCustomize()">Select All</button>
+                <button class="setup-btn setup-btn-start" onclick="closeCustomizeModal()">Done →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alarm Modal -->
+    <div class="alarm-modal" id="alarmModal">
+        <div class="alarm-modal-content">
+            <h2>⏰ MEDICATION REMINDER</h2>
+            <div class="alarm-modal-med-name" id="alarmMedName">Loading...</div>
+            <div class="alarm-modal-time" id="alarmMedTime">Time</div>
+            
+            <div class="snooze-buttons" id="snoozeButtons">
+                <button class="snooze-btn" onclick="setSnoozeTime(5)">5 min</button>
+                <button class="snooze-btn" onclick="setSnoozeTime(10)">10 min</button>
+                <button class="snooze-btn" onclick="setSnoozeTime(15)">15 min</button>
+            </div>
+            
+            <div class="alarm-modal-buttons">
+                <button class="btn-took" onclick="markAsTaken()">✓ Took Medication</button>
+                <button class="btn-snooze" onclick="snooze()">Snooze</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================================
+        // CONFIGURATION & DEPLOYMENT URL
+        // ========================================
+        const DEPLOYMENT_URL = 'https://script.google.com/macros/s/AKfycbydv8MKbpr_VjDRCZ22nIV3RwbYNsOWfOQ5GYdq3dGBVUCuPtlay6QDoBrfAhPVgMMg/exec';
+        const SCRIPT_URL_KEY = 'genny_script_url';
+        let appScriptUrl = localStorage.getItem(SCRIPT_URL_KEY) || DEPLOYMENT_URL;
+        
+        // Auto-save the URL on first load
+        if (!localStorage.getItem(SCRIPT_URL_KEY)) {
+            localStorage.setItem(SCRIPT_URL_KEY, DEPLOYMENT_URL);
+        }
+
+        // ========================================
+        // AUDIO ALARM SYSTEM
+        // ========================================
+        class AlarmSound {
+            constructor() {
+                this.audioContext = null;
+                this.oscillator = null;
+                this.gainNode = null;
+                this.isPlaying = false;
+            }
+
+            play() {
+                if (!this.audioContext) {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+
+                if (this.isPlaying) return;
+                this.isPlaying = true;
+
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+
+                this.oscillator = ctx.createOscillator();
+                this.gainNode = ctx.createGain();
+
+                this.oscillator.connect(this.gainNode);
+                this.gainNode.connect(ctx.destination);
+
+                this.oscillator.frequency.setValueAtTime(800, now);
+                this.oscillator.frequency.setValueAtTime(600, now + 0.3);
+                this.oscillator.frequency.setValueAtTime(800, now + 0.6);
+
+                this.gainNode.gain.setValueAtTime(0.3, now);
+                this.gainNode.gain.setValueAtTime(0.3, now + 1.8);
+                this.gainNode.gain.setValueAtTime(0, now + 2);
+
+                this.oscillator.start(now);
+                this.oscillator.stop(now + 2);
+
+                setTimeout(() => {
+                    if (this.isPlaying) this.play();
+                }, 2000);
+            }
+
+            stop() {
+                if (this.oscillator) {
+                    this.oscillator.stop();
+                }
+                this.isPlaying = false;
+            }
+        }
+
+        const alarmSound = new AlarmSound();
+
+        // ========================================
+        // SETTINGS MANAGEMENT
+        // ========================================
+        let medicationSettings = {
+            visible: JSON.parse(localStorage.getItem('medVisible') ?? '{}'),
+            alarmEnabled: JSON.parse(localStorage.getItem('medAlarmEnabled') ?? '{}'),
+            alertEnabled: JSON.parse(localStorage.getItem('medAlertEnabled') ?? '{}')
+        };
+
+        let alarmSettings = {
+            soundEnabled: JSON.parse(localStorage.getItem('alarmSound') ?? 'true'),
+            notificationsEnabled: JSON.parse(localStorage.getItem('alarmNotifications') ?? 'true'),
+            alarmsEnabled: JSON.parse(localStorage.getItem('alarmsEnabled') ?? 'true'),
+            medicationAlarms: JSON.parse(localStorage.getItem('medicationAlarms') ?? '{}')
+        };
+
+        let snoozeTime = 0;
+        let currentAlarmMed = null;
+        let currentDate = new Date();
+        let logs = JSON.parse(localStorage.getItem('medLogs')) || {};
+
+        // ========================================
+        // MEDICATIONS DATABASE
+        // ========================================
+        const medications = [
+            {
+                id: 'acetaminophen',
+                name: 'Acetaminophen',
+                brand: 'TYLENOL',
+                dose: '500 mg',
+                frequency: '2 tablets every 6 hours',
+                times: ['7:00 AM', '1:00 PM', '7:00 PM', '1:00 AM'],
+                type: 'scheduled',
+                notes: 'Take with food if stomach upset',
+                maxDaily: 8
+            },
+            {
+                id: 'amlodipine',
+                name: 'amLODIPine',
+                brand: 'NORVASC',
+                dose: '5 mg',
+                frequency: '1 tablet daily',
+                times: ['8:00 AM'],
+                type: 'scheduled'
+            },
+            {
+                id: 'atenolol',
+                name: 'Atenolol',
+                brand: 'TENORMIN',
+                dose: '100 mg',
+                frequency: '1 tablet daily',
+                times: ['8:00 AM'],
+                type: 'scheduled'
+            },
+            {
+                id: 'atorvastatin',
+                name: 'Atorvastatin',
+                brand: 'LIPITOR',
+                dose: '20 mg',
+                frequency: '1 tablet daily',
+                times: ['8:00 PM'],
+                type: 'scheduled',
+                notes: 'Take in evening for best results'
+            },
+            {
+                id: 'guaifenesin',
+                name: 'guaiFENesin',
+                brand: 'MUCINEX',
+                dose: '600 mg',
+                frequency: '1-2 tablets every 12 hours as needed',
+                times: ['As needed'],
+                type: 'asNeeded',
+                notes: 'Do not exceed 4 tablets in 24 hours',
+                maxDaily: 4
+            },
+            {
+                id: 'losartan',
+                name: 'Losartan',
+                brand: 'COZAAR',
+                dose: '100 mg',
+                frequency: '1 tablet daily',
+                times: ['8:00 AM'],
+                type: 'scheduled'
+            },
+            {
+                id: 'senna',
+                name: 'Senna',
+                brand: 'SENNOSIDES',
+                dose: '8.6 mg',
+                frequency: '2 tablets daily (up to 4 tablets 2x daily)',
+                times: ['8:00 PM'],
+                type: 'scheduled',
+                notes: 'Max 8 tablets per 24 hours',
+                maxDaily: 8
+            },
+            {
+                id: 'albuterol',
+                name: 'Albuterol',
+                brand: 'PROAIR/PROVENTIL/VENTOLIN',
+                dose: '90 mcg/actuation (inhaler)',
+                frequency: '2 puffs every 4 hours as needed',
+                times: ['As needed'],
+                type: 'asNeeded'
+            },
+            {
+                id: 'cyclobenzaprine',
+                name: 'Cyclobenzaprine',
+                brand: 'FLEXERIL',
+                dose: '5 mg',
+                frequency: '1 tablet 3 times daily as needed',
+                times: ['As needed'],
+                type: 'asNeeded'
+            },
+            {
+                id: 'gabapentin',
+                name: 'Gabapentin',
+                brand: 'NEURONTIN',
+                dose: '300 mg',
+                frequency: 'Tiered dosing',
+                times: ['As needed'],
+                type: 'asNeeded'
+            },
+            {
+                id: 'lidocaine',
+                name: 'Lidocaine',
+                brand: 'LIDODERM',
+                dose: '5% Patch',
+                frequency: 'Up to 12 hours in 24-hour period',
+                times: ['As needed'],
+                type: 'topical'
+            },
+            {
+                id: 'methylprednisolone',
+                name: 'methylPREDNISolone',
+                brand: 'MEDROL PAK',
+                dose: '4 mg',
+                frequency: '6-day descending pack',
+                times: ['8:00 AM'],
+                type: 'scheduled'
+            },
+            {
+                id: 'oxycodone',
+                name: 'oxyCODONE',
+                brand: 'ROXICODONE',
+                dose: '5 mg',
+                frequency: '1-2 tablets every 4-6 hours as needed',
+                times: ['As needed'],
+                type: 'asNeeded',
+                maxDaily: 6
+            },
+            {
+                id: 'tizanidine',
+                name: 'tiZANidine',
+                brand: 'ZANAFLEX',
+                dose: '2 mg',
+                frequency: '1 tablet 3 times daily as needed',
+                times: ['As needed'],
+                type: 'asNeeded'
+            },
+            {
+                id: 'zofran',
+                name: 'Zofran',
+                brand: 'Ondansetron',
+                dose: '4 mg',
+                frequency: '1 tablet every 8-12 hours as needed',
+                times: ['As needed'],
+                type: 'asNeeded'
+            }
+        ];
+
+        // ========================================
+        // INITIALIZATION FUNCTIONS
+        // ========================================
+        // ========================================
+        // PRINT FUNCTION
+        // ========================================
+        function printDailyTracker() {
+            const dateKey = getCurrentDateKey();
+            const todayLogs = logs[dateKey] || {};
+            
+            // Build print content
+            let printContent = `
+            <html>
+            <head>
+                <title>Genny's Medication Tracker - ${getCurrentDateFormatted()}</title>
+                <style>
+                    body {
+                        font-family: Arial, sans-serif;
+                        max-width: 800px;
+                        margin: 20px;
+                        color: #333;
+                    }
+                    .header {
+                        text-align: center;
+                        border-bottom: 3px solid #2563eb;
+                        padding-bottom: 15px;
+                        margin-bottom: 20px;
+                    }
+                    .header h1 {
+                        margin: 0;
+                        color: #2563eb;
+                        font-size: 28px;
+                    }
+                    .header p {
+                        margin: 5px 0 0 0;
+                        color: #666;
+                        font-size: 16px;
+                    }
+                    .print-date {
+                        font-size: 14px;
+                        color: #999;
+                        text-align: center;
+                        margin-bottom: 20px;
+                    }
+                    .med-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        margin-bottom: 20px;
+                    }
+                    .med-table th {
+                        background: #2563eb;
+                        color: white;
+                        padding: 12px;
+                        text-align: left;
+                        font-weight: bold;
+                        border: 1px solid #2563eb;
+                    }
+                    .med-table td {
+                        padding: 12px;
+                        border: 1px solid #ddd;
+                        vertical-align: top;
+                    }
+                    .med-table tr:nth-child(even) {
+                        background: #f9fafb;
+                    }
+                    .med-name {
+                        font-weight: bold;
+                        color: #111;
+                        margin-bottom: 3px;
+                    }
+                    .med-brand {
+                        font-size: 12px;
+                        color: #666;
+                        margin-bottom: 5px;
+                    }
+                    .med-dose {
+                        font-size: 13px;
+                        color: #666;
+                    }
+                    .check-box {
+                        width: 20px;
+                        height: 20px;
+                        border: 2px solid #333;
+                        display: inline-block;
+                        margin-right: 5px;
+                    }
+                    .checked {
+                        background: #10b981;
+                        border-color: #10b981;
+                        color: white;
+                        text-align: center;
+                        font-weight: bold;
+                        font-size: 14px;
+                    }
+                    .status-column {
+                        text-align: center;
+                        min-width: 80px;
+                    }
+                    .logged-times {
+                        font-size: 12px;
+                        color: #10b981;
+                        font-weight: bold;
+                        margin-top: 5px;
+                    }
+                    .notes {
+                        font-size: 11px;
+                        color: #666;
+                        font-style: italic;
+                        margin-top: 5px;
+                    }
+                    .instructions {
+                        background: #fef3c7;
+                        border-left: 4px solid #f59e0b;
+                        padding: 12px;
+                        margin-bottom: 20px;
+                        font-size: 13px;
+                    }
+                    @media print {
+                        body { margin: 10px; }
+                        .med-table { page-break-inside: avoid; }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <h1>💊 Genny's Medication Tracker</h1>
+                    <p>Daily Medication Check-In Sheet</p>
+                </div>
+                
+                <div class="print-date">
+                    <strong>Date:</strong> ${getCurrentDateFormatted()}
+                </div>
+
+                <div class="instructions">
+                    <strong>Instructions:</strong> Check off each medication as you take it. Write the time and any notes. Keep this sheet for your records.
+                </div>
+
+                <table class="med-table">
+                    <thead>
+                        <tr>
+                            <th>Medication</th>
+                            <th>Schedule</th>
+                            <th>Status</th>
+                            <th>Notes / Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            // Add medications to table
+            medications.forEach(med => {
+                if (!medicationSettings.visible[med.id]) {
+                    return;
+                }
+
+                const entries = getTodayLogs(med.id);
+                const loggedTimes = entries.map(e => `${convertTo12Hour(e.time)}`).join(', ');
+                
+                // Determine medication status
+                let status = '';
+                let statusColor = '';
+                
+                if (med.type === 'scheduled' && med.times[0] !== 'As needed') {
+                    // For scheduled medications, check how many doses taken vs expected
+                    const expectedDoses = med.times.length;
+                    const takenDoses = entries.length;
+                    
+                    if (takenDoses === 0) {
+                        status = '❌ Missed - No Doses';
+                        statusColor = '#ef4444';
+                    } else if (takenDoses === expectedDoses) {
+                        status = '✓ Completely Taken';
+                        statusColor = '#10b981';
+                    } else {
+                        status = `⚠️ Partial - ${takenDoses}/${expectedDoses} Doses`;
+                        statusColor = '#f59e0b';
+                    }
+                } else {
+                    // For as-needed medications
+                    if (entries.length === 0) {
+                        status = 'Not Yet Taken';
+                        statusColor = '#9ca3af';
+                    } else {
+                        status = '✓ Took Current Dose';
+                        statusColor = '#10b981';
+                    }
+                }
+
+                printContent += `
+                    <tr>
+                        <td>
+                            <div class="med-name">${med.name}</div>
+                            <div class="med-brand">${med.brand}</div>
+                            <div class="med-dose">${med.dose}</div>
+                        </td>
+                        <td>
+                            <div class="med-dose">${med.frequency}</div>
+                            ${med.notes ? `<div class="notes">${med.notes}</div>` : ''}
+                        </td>
+                        <td class="status-column">
+                            <div style="background: ${statusColor}; color: white; padding: 8px; border-radius: 6px; font-weight: bold; font-size: 12px; text-align: center; min-height: 30px; display: flex; align-items: center; justify-content: center;">
+                                ${status}
+                            </div>
+                        </td>
+                        <td>
+                            ${entries.length > 0 ? `<strong>Times: ${loggedTimes}</strong>` : '<em>No doses logged</em>'}
+                            <div style="margin-top: 15px; min-height: 40px; border: 1px dashed #ddd; padding: 5px;"></div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            printContent += `
+                    </tbody>
+                </table>
+
+                <div style="border-top: 2px solid #ddd; padding-top: 15px; font-size: 12px; color: #666; text-align: center;">
+                    <p>Printed: ${new Date().toLocaleString()}</p>
+                    <p>Keep this sheet with your medications for daily reference and record-keeping</p>
+                </div>
+            </body>
+            </html>
+            `;
+
+            // Open print window
+            const printWindow = window.open('', '', 'width=800,height=600');
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            
+            // Auto-open print dialog
+            setTimeout(() => {
+                printWindow.print();
+            }, 250);
+        }
+
+        // ========================================
+        // CUSTOMIZE MODAL FUNCTIONS
+        // ========================================
+        function showCustomizeModal() {
+            renderSetupWizard();
+            document.getElementById('setupWizard').classList.remove('hidden');
+        }
+
+        function closeCustomizeModal() {
+            saveCustomizeChanges();
+            document.getElementById('customizeModal').classList.add('hidden');
+            updateDateDisplay();
+        }
+
+        function renderCustomizeList() {
+            const container = document.getElementById('customizeList');
+            let html = '';
+
+            medications.forEach(med => {
+                const isChecked = medicationSettings.visible[med.id] !== false;
+                
+                html += `
+                    <label class="med-selection-item">
+                        <input type="checkbox" class="med-checkbox" ${isChecked ? 'checked' : ''} 
+                            onchange="updateCustomizeCount()" data-med-id="${med.id}">
+                        <div class="med-selection-info">
+                            <div class="med-selection-name">${med.name}</div>
+                            <div class="med-selection-brand">${med.brand} • ${med.dose}</div>
+                        </div>
+                    </label>
+                `;
+            });
+
+            container.innerHTML = html;
+            updateCustomizeCount();
+        }
+
+        function updateCustomizeCount() {
+            const checkboxes = document.querySelectorAll('#customizeList .med-checkbox');
+            const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+            document.getElementById('customizeCount').textContent = checked;
+        }
+
+        function selectAllCustomize() {
+            const checkboxes = document.querySelectorAll('#customizeList .med-checkbox');
+            checkboxes.forEach(cb => cb.checked = true);
+            updateCustomizeCount();
+        }
+
+        // Save changes when modal closes
+        function saveCustomizeChanges() {
+            const checkboxes = document.querySelectorAll('#customizeList .med-checkbox');
+            checkboxes.forEach(cb => {
+                const medId = cb.getAttribute('data-med-id');
+                medicationSettings.visible[medId] = cb.checked;
+            });
+            saveMedicationSettings();
+        }
+
+        // ========================================
+        // DELETE LOG FUNCTION
+        // ========================================
+        function deleteLog(medId, index) {
+            if (confirm('Delete this medication log? This cannot be undone.')) {
+                const dateKey = getCurrentDateKey();
+                if (logs[dateKey] && logs[dateKey][medId]) {
+                    logs[dateKey][medId].splice(index, 1);
+                    if (logs[dateKey][medId].length === 0) {
+                        delete logs[dateKey][medId];
+                    }
+                    localStorage.setItem('medLogs', JSON.stringify(logs));
+                    updateDateDisplay();
+                }
+            }
+        }
+        function renderSetupWizard() {
+            const container = document.getElementById('medSelectionList');
+            let html = '';
+
+            medications.forEach(med => {
+                const isChecked = medicationSettings.visible[med.id] !== false;
+                
+                html += `
+                    <label class="med-selection-item">
+                        <input type="checkbox" class="med-checkbox" ${isChecked ? 'checked' : ''} 
+                            onchange="updateSelectionCount()" data-med-id="${med.id}">
+                        <div class="med-selection-info">
+                            <div class="med-selection-name">${med.name}</div>
+                            <div class="med-selection-brand">${med.brand} • ${med.dose}</div>
+                        </div>
+                    </label>
+                `;
+            });
+
+            container.innerHTML = html;
+            updateSelectionCount();
+        }
+
+        function updateSelectionCount() {
+            const checkboxes = document.querySelectorAll('.med-checkbox');
+            const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+            document.getElementById('selectionCount').textContent = checked;
+        }
+
+        function selectAllMedications() {
+            const checkboxes = document.querySelectorAll('.med-checkbox');
+            checkboxes.forEach(cb => cb.checked = true);
+            updateSelectionCount();
+        }
+
+        function startTracker() {
+            // Save selected medications
+            const checkboxes = document.querySelectorAll('.med-checkbox');
+            checkboxes.forEach(cb => {
+                const medId = cb.getAttribute('data-med-id');
+                medicationSettings.visible[medId] = cb.checked;
+            });
+            saveMedicationSettings();
+            
+            // Hide wizard
+            document.getElementById('setupWizard').classList.add('hidden');
+            
+            // Refresh display
+            updateDateDisplay();
+        }
+
+        function initializeMedicationSettings() {
+            medications.forEach(med => {
+                if (!(med.id in medicationSettings.visible)) {
+                    medicationSettings.visible[med.id] = true;
+                }
+                if (med.type === 'scheduled' && med.times[0] !== 'As needed') {
+                    if (!(med.id in medicationSettings.alarmEnabled)) {
+                        medicationSettings.alarmEnabled[med.id] = true;
+                    }
+                    if (!(med.id in medicationSettings.alertEnabled)) {
+                        medicationSettings.alertEnabled[med.id] = true;
+                    }
+                }
+            });
+            saveMedicationSettings();
+        }
+
+        function saveMedicationSettings() {
+            localStorage.setItem('medVisible', JSON.stringify(medicationSettings.visible));
+            localStorage.setItem('medAlarmEnabled', JSON.stringify(medicationSettings.alarmEnabled));
+            localStorage.setItem('medAlertEnabled', JSON.stringify(medicationSettings.alertEnabled));
+        }
+
+        function saveSettings() {
+            localStorage.setItem('alarmSound', JSON.stringify(alarmSettings.soundEnabled));
+            localStorage.setItem('alarmNotifications', JSON.stringify(alarmSettings.notificationsEnabled));
+            localStorage.setItem('alarmsEnabled', JSON.stringify(alarmSettings.alarmsEnabled));
+            localStorage.setItem('medicationAlarms', JSON.stringify(alarmSettings.medicationAlarms));
+        }
+
+        function toggleSound() {
+            alarmSettings.soundEnabled = !alarmSettings.soundEnabled;
+            saveSettings();
+            updateAlarmButtons();
+        }
+
+        function toggleNotifications() {
+            alarmSettings.notificationsEnabled = !alarmSettings.notificationsEnabled;
+            saveSettings();
+            updateAlarmButtons();
+            if (alarmSettings.notificationsEnabled && 'Notification' in window) {
+                Notification.requestPermission();
+            }
+        }
+
+        function toggleAlarms() {
+            alarmSettings.alarmsEnabled = !alarmSettings.alarmsEnabled;
+            saveSettings();
+            updateAlarmButtons();
+        }
+
+        function updateAlarmButtons() {
+            document.getElementById('soundToggle').textContent = alarmSettings.soundEnabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+            document.getElementById('soundToggle').classList.toggle('active', alarmSettings.soundEnabled);
+            
+            document.getElementById('notificationToggle').textContent = alarmSettings.notificationsEnabled ? '🔔 Alerts: ON' : '🔕 Alerts: OFF';
+            document.getElementById('notificationToggle').classList.toggle('active', alarmSettings.notificationsEnabled);
+            
+            document.getElementById('alarmToggle').textContent = alarmSettings.alarmsEnabled ? '⏰ Alarms: ON' : '⏰ Alarms: OFF';
+            document.getElementById('alarmToggle').classList.toggle('active', alarmSettings.alarmsEnabled);
+        }
+
+        function toggleMedicationVisibility(medId) {
+            medicationSettings.visible[medId] = !medicationSettings.visible[medId];
+            saveMedicationSettings();
+            updateDateDisplay();
+        }
+
+        function toggleMedicationAlarm(medId) {
+            medicationSettings.alarmEnabled[medId] = !medicationSettings.alarmEnabled[medId];
+            saveMedicationSettings();
+            renderMedicationManagement();
+        }
+
+        function toggleMedicationAlert(medId) {
+            medicationSettings.alertEnabled[medId] = !medicationSettings.alertEnabled[medId];
+            saveMedicationSettings();
+            renderMedicationManagement();
+        }
+
+        function removeMedication(medId) {
+            if (confirm('Are you sure you want to remove this medication from your list?')) {
+                medicationSettings.visible[medId] = false;
+                saveMedicationSettings();
+                updateDateDisplay();
+                renderMedicationManagement();
+            }
+        }
+
+        function renderMedicationManagement() {
+            const container = document.getElementById('medManagementList');
+            let html = '';
+
+            medications.forEach(med => {
+                const isVisible = medicationSettings.visible[med.id];
+                const alarmOn = medicationSettings.alarmEnabled[med.id];
+                const alertOn = medicationSettings.alertEnabled[med.id];
+                const isScheduled = med.type === 'scheduled' && med.times[0] !== 'As needed';
+
+                html += `
+                    <div class="med-item" style="${!isVisible ? 'opacity: 0.5; background: var(--gray-50);' : ''}">
+                        <div class="med-item-info">
+                            <div class="med-item-name">${med.name}</div>
+                            <div class="med-item-details">${med.brand} • ${med.dose}${isScheduled ? ' • ' + med.times.join(', ') : ''}</div>
+                        </div>
+                        <div class="med-item-controls">
+                            <input type="checkbox" class="med-checkbox" ${isVisible ? 'checked' : ''} onchange="toggleMedicationVisibility('${med.id}')" title="Show/hide from daily view">
+                            ${isScheduled ? `
+                                <div class="med-toggle-group">
+                                    <button class="med-toggle-btn ${alarmOn ? 'alarm-on' : ''}" onclick="toggleMedicationAlarm('${med.id}')" title="Toggle alarm sound">
+                                        ${alarmOn ? '🔊' : '🔇'} Alarm
+                                    </button>
+                                    <button class="med-toggle-btn ${alertOn ? 'alert-on' : ''}" onclick="toggleMedicationAlert('${med.id}')" title="Toggle notification alert">
+                                        ${alertOn ? '🔔' : '🔕'} Alert
+                                    </button>
+                                </div>
+                            ` : '<span style="font-size: 0.75rem; color: var(--text-light);">As-needed</span>'}
+                            <button class="med-remove-btn" onclick="removeMedication('${med.id}')" title="Remove from list">
+                                ✕ Remove
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function triggerAlarm(med, scheduleTime) {
+            currentAlarmMed = { med, scheduleTime };
+
+            if (!medicationSettings.alertEnabled[med.id]) {
+                return;
+            }
+
+            document.getElementById('alarmMedName').textContent = med.name;
+            document.getElementById('alarmMedTime').textContent = `Due at ${scheduleTime}`;
+            document.getElementById('alarmModal').classList.add('active');
+
+            if (alarmSettings.soundEnabled && medicationSettings.alarmEnabled[med.id]) {
+                alarmSound.play();
+            }
+
+            if (alarmSettings.notificationsEnabled && medicationSettings.alertEnabled[med.id] && 'Notification' in window && Notification.permission === 'granted') {
+                new Notification(`💊 Time for ${med.name}`, {
+                    body: `${med.dose} at ${scheduleTime}`,
+                    icon: '💊'
+                });
+            }
+        }
+
+        function setSnoozeTime(minutes) {
+            document.querySelectorAll('.snooze-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+            snoozeTime = minutes;
+        }
+
+        function snooze() {
+            alarmSound.stop();
+            snoozeTime = snoozeTime || 5;
+            
+            setTimeout(() => {
+                triggerAlarm(currentAlarmMed.med, currentAlarmMed.scheduleTime);
+            }, snoozeTime * 60 * 1000);
+
+            document.getElementById('alarmModal').classList.remove('active');
+            snoozeTime = 0;
+        }
+
+        function markAsTaken() {
+            alarmSound.stop();
+            const med = currentAlarmMed.med;
+            const time = currentAlarmMed.scheduleTime;
+
+            logMedication(med.id, time, med.dose);
+            document.getElementById('alarmModal').classList.remove('active');
+        }
+
+        async function logMedication(medId, timeInput, dose) {
+            const dateKey = getCurrentDateKey();
+            if (!logs[dateKey]) logs[dateKey] = {};
+            if (!logs[dateKey][medId]) logs[dateKey][medId] = [];
+
+            // Use current time if no time was provided
+            let time = timeInput;
+            if (!time || time === '') {
+                const now = new Date();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                time = `${hours}:${minutes}`;
+            }
+
+            logs[dateKey][medId].push({ time, dose, timestamp: new Date().toISOString() });
+            localStorage.setItem('medLogs', JSON.stringify(logs));
+
+            // Sync to Google Sheets
+            if (appScriptUrl) {
+                try {
+                    await fetch(appScriptUrl + '?action=log&date=' + dateKey + '&medId=' + medId + '&time=' + encodeURIComponent(time) + '&dose=' + encodeURIComponent(dose), {
+                        method: 'POST'
+                    });
+                } catch (error) {
+                    console.log('Sync in progress...', error);
+                }
+            }
+
+            updateDateDisplay();
+        }
+
+        function getCurrentDateKey() {
+            return currentDate.toISOString().split('T')[0];
+        }
+
+        // ========================================
+        // TIME CONVERSION FUNCTION
+        // ========================================
+        function convertTo12Hour(militaryTime) {
+            if (!militaryTime || militaryTime === '') return '';
+            
+            const [hours, minutes] = militaryTime.split(':');
+            let hour = parseInt(hours);
+            const minute = minutes;
+            const ampm = hour >= 12 ? 'PM' : 'AM';
+            
+            // Convert 0 to 12 for midnight
+            if (hour === 0) {
+                hour = 12;
+            } else if (hour > 12) {
+                hour = hour - 12;
+            }
+            
+            return `${hour}:${minute} ${ampm}`;
+        }
+
+        function getCurrentDateFormatted() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            return currentDate.toLocaleDateString('en-US', options);
+        }
+
+        function updateDateDisplay() {
+            document.getElementById('currentDate').textContent = getCurrentDateFormatted();
+            renderDailyView();
+            renderWeeklyView();
+        }
+
+        function previousDay() {
+            currentDate.setDate(currentDate.getDate() - 1);
+            updateDateDisplay();
+        }
+
+        function nextDay() {
+            currentDate.setDate(currentDate.getDate() + 1);
+            updateDateDisplay();
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tab === 'settings') {
+                renderMedicationManagement();
+            }
+        }
+
+        function getTodayLogs(medId) {
+            const dateKey = getCurrentDateKey();
+            return (logs[dateKey] && logs[dateKey][medId]) || [];
+        }
+
+        function renderDailyView() {
+            const container = document.getElementById('medicationList');
+            const dateKey = getCurrentDateKey();
+            const todayLogs = logs[dateKey] || {};
+
+            let html = '';
+
+            medications.forEach(med => {
+                if (!medicationSettings.visible[med.id]) {
+                    return;
+                }
+
+                const entries = getTodayLogs(med.id);
+                const isCompleted = entries.length > 0;
+                
+                // Check if next dose should be highlighted
+                let isNextDose = false;
+                let nextDoseTime = '';
+                if (med.type === 'scheduled' && med.times[0] !== 'As needed' && isCompleted) {
+                    const lastLogTime = entries[entries.length - 1].time;
+                    const nextIndex = med.times.indexOf(lastLogTime) + 1;
+                    if (nextIndex < med.times.length) {
+                        isNextDose = true;
+                        nextDoseTime = med.times[nextIndex];
+                    }
+                }
+
+                html += `
+                    <div class="medication-card ${isCompleted ? 'completed' : ''} ${isNextDose ? 'next-dose' : ''}">
+                        <div class="med-header">
+                            <div class="med-name">
+                                <h3>${med.name}</h3>
+                                <span class="med-generic">${med.brand}</span>
+                                <span class="med-dosage">${med.dose}</span>
+                                ${med.type === 'scheduled' ? `<span class="med-time-badge">⏰ ${med.times.join(', ')}</span>` : ''}
+                                ${isNextDose ? `<span class="next-dose-badge">→ Next: ${convertTo12Hour(nextDoseTime)}</span>` : ''}
+                            </div>
+                        </div>
+                        <p style="margin-bottom: 1rem; font-size: 0.9rem; color: var(--text-light);">${med.frequency}</p>
+                        
+                        ${med.notes ? `<div class="med-note">${med.notes}</div>` : ''}
+                        
+                        <div class="med-controls">
+                `;
+
+                if (med.type === 'asNeeded') {
+                    html += `
+                        <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem;">
+                            <input type="time" id="time-${med.id}" value="${new Date().toTimeString().slice(0, 5)}" style="padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; flex: 1;">
+                            <input type="text" id="dose-${med.id}" placeholder="e.g., 2 tablets" style="padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; flex: 1;">
+                            <button class="btn btn-primary" onclick="logMedication('${med.id}', document.getElementById('time-${med.id}').value, document.getElementById('dose-${med.id}').value)">✓</button>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem;">
+                            <input type="time" id="time-${med.id}" value="${med.times[0] || ''}" style="padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; flex: 1;">
+                            <button class="btn btn-primary" onclick="logMedication('${med.id}', document.getElementById('time-${med.id}').value, '${med.dose}')">✓ Taken</button>
+                        </div>
+                    `;
+                }
+
+                if (entries.length > 0) {
+                    html += `<div class="med-history"><strong>Today's Logs:</strong>`;
+                    entries.forEach((entry, idx) => {
+                        html += `
+                            <div class="med-history-entry">
+                                <span class="med-history-time">${convertTo12Hour(entry.time)} - ${entry.dose}</span>
+                                <button class="med-delete-btn" onclick="deleteLog('${med.id}', ${idx})">✕ Delete</button>
+                            </div>
+                        `;
+                    });
+                    html += `</div>`;
+                }
+
+                html += `</div></div>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderWeeklyView() {
+            const container = document.getElementById('weeklyGrid');
+            let html = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">';
+
+            for (let i = -3; i <= 3; i++) {
+                const date = new Date(currentDate);
+                date.setDate(date.getDate() + i);
+                const dateKey = date.toISOString().split('T')[0];
+                const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                const dayDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+                const dayLogs = logs[dateKey] || {};
+                let takenCount = 0;
+                let totalScheduled = 0;
+
+                medications.forEach(med => {
+                    if (med.type === 'scheduled' && medicationSettings.visible[med.id]) {
+                        totalScheduled++;
+                        if (dayLogs[med.id]) takenCount++;
+                    }
+                });
+
+                const isToday = dateKey === getCurrentDateKey();
+
+                html += `
+                    <div style="border: ${isToday ? '2px solid var(--primary)' : '1px solid var(--border)'}; border-radius: 12px; padding: 1rem; background: var(--gray-50);">
+                        <h4>${dayName}</h4>
+                        <div style="font-size: 0.85rem; color: var(--text-light);">${dayDate}</div>
+                        <div style="margin-top: 1rem;">
+                            <div style="font-size: 0.85rem; margin-bottom: 0.75rem;">✓ ${takenCount}/${totalScheduled} taken</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Request notification permission
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        // Check for alarms every 10 seconds
+        function checkForAlarms() {
+            if (!alarmSettings.alarmsEnabled) return;
+
+            const now = new Date();
+            const currentHour = String(now.getHours()).padStart(2, '0');
+            const currentMinute = String(now.getMinutes()).padStart(2, '0');
+
+            medications.forEach(med => {
+                if (med.type === 'scheduled' && medicationSettings.alarmEnabled[med.id] && medicationSettings.visible[med.id]) {
+                    med.times.forEach(scheduleTime => {
+                        if (scheduleTime !== 'As needed') {
+                            const [schedHour, schedMinute] = scheduleTime.split(':').map(x => parseInt(x));
+                            const alarmTime = new Date();
+                            alarmTime.setHours(schedHour, schedMinute - 5, 0);
+                            
+                            const timeDiff = Math.abs(now - alarmTime) / 1000 / 60;
+                            
+                            if (timeDiff < 1 && !sessionStorage.getItem(`alarm-${med.id}-${currentDate.toDateString()}`)) {
+                                sessionStorage.setItem(`alarm-${med.id}-${currentDate.toDateString()}`, 'true');
+                                triggerAlarm(med, scheduleTime);
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+        setInterval(checkForAlarms, 10000);
+
+        // Initialize
+        initializeMedicationSettings();
+        updateAlarmButtons();
+        
+        // Initialize - Skip wizard on startup, show tracker directly
+        // Wizard only opens when clicking "Customize Meds" button
+        document.getElementById('setupWizard').classList.add('hidden');
+        document.getElementById('customizeModal').classList.add('hidden');
+        
+        updateDateDisplay();
+    </script>
+</body>
+</html>
