@@ -1775,6 +1775,11 @@
         function convertTo12Hour(militaryTime) {
             if (!militaryTime || militaryTime === '') return '';
             
+            // If already has AM/PM, return as-is
+            if (militaryTime.includes('AM') || militaryTime.includes('PM')) {
+                return militaryTime;
+            }
+            
             const [hours, minutes] = militaryTime.split(':');
             let hour = parseInt(hours);
             const minute = minutes;
@@ -1847,10 +1852,23 @@
                 let nextDoseTime = '';
                 if (med.type === 'scheduled' && med.times[0] !== 'As needed' && isCompleted) {
                     const lastLogTime = entries[entries.length - 1].time;
-                    const nextIndex = med.times.indexOf(lastLogTime) + 1;
-                    if (nextIndex < med.times.length) {
+                    // Extract just the hour from logged time (e.g., "07:14" -> "07")
+                    const lastLogHour = lastLogTime.split(':')[0];
+                    
+                    // Find matching scheduled time by hour
+                    let matchedIndex = -1;
+                    for (let i = 0; i < med.times.length; i++) {
+                        const scheduledHour = med.times[i].split(':')[0];
+                        if (scheduledHour === lastLogHour) {
+                            matchedIndex = i;
+                            break;
+                        }
+                    }
+                    
+                    // Get next dose after matched time
+                    if (matchedIndex >= 0 && matchedIndex + 1 < med.times.length) {
                         isNextDose = true;
-                        nextDoseTime = med.times[nextIndex];
+                        nextDoseTime = med.times[matchedIndex + 1];
                     }
                 }
 
